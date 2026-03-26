@@ -1,0 +1,369 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#111111"
+    android:fillViewport="true">
+
+<LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="16dp"
+    android:focusable="true"
+    android:focusableInTouchMode="true">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Kindle Writer"
+        android:textSize="24sp"
+        android:textColor="#FFFFFF"
+        android:textStyle="bold"
+        android:layout_marginBottom="4dp" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Turn your Kindle into a typewriter"
+        android:textSize="13sp"
+        android:textColor="#888888"
+        android:layout_marginBottom="12dp" />
+
+    <!-- Title -->
+    <EditText
+        android:id="@+id/titleInput"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="Document title"
+        android:text="untitled"
+        android:textColor="#FFFFFF"
+        android:textColorHint="#666666"
+        android:background="#222222"
+        android:padding="12dp"
+        android:textSize="15sp"
+        android:singleLine="true"
+        android:layout_marginBottom="10dp" />
+
+    <!-- Start + New -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:layout_marginBottom="12dp">
+
+        <Button
+            android:id="@+id/startButton"
+            android:layout_width="0dp"
+            android:layout_height="52dp"
+            android:layout_weight="3"
+            android:text="Start Writing"
+            android:textSize="16sp"
+            android:textColor="#FFFFFF"
+            android:backgroundTint="#1a6b35"
+            android:layout_marginEnd="8dp" />
+
+        <Button
+            android:id="@+id/clearButton"
+            android:layout_width="0dp"
+            android:layout_height="52dp"
+            android:layout_weight="1"
+            android:text="New"
+            android:textSize="14sp"
+            android:textColor="#FFFFFF"
+            android:backgroundTint="#333333" />
+    </LinearLayout>
+
+    <!-- Status -->
+    <TextView
+        android:id="@+id/statusText"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Tap 'Start Writing' to begin"
+        android:textSize="14sp"
+        android:textColor="#4a9eff"
+        android:layout_marginBottom="4dp" />
+
+    <TextView
+        android:id="@+id/urlText"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text=""
+        android:textSize="16sp"
+        android:textColor="#FFCC00"
+        android:textIsSelectable="true"
+        android:fontFamily="monospace"
+        android:layout_marginBottom="12dp" />
+
+    <!-- Save + Settings -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:layout_marginBottom="6dp">
+
+        <Button
+            android:id="@+id/saveButton"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_weight="2"
+            android:text="Save"
+            android:textSize="14sp"
+            android:textColor="#FFFFFF"
+            android:backgroundTint="#1a6b35"
+            android:layout_marginEnd="8dp" />
+
+        <Button
+            android:id="@+id/settingsButton"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_weight="1"
+            android:text="Settings"
+            android:textSize="14sp"
+            android:textColor="#FFFFFF"
+            android:backgroundTint="#555555" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/saveStatusText"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text=""
+        android:textSize="11sp"
+        android:textColor="#4a9eff"
+        android:layout_marginBottom="6dp" />
+
+    <!-- Settings Panel (hidden by default) -->
+    <LinearLayout
+        android:id="@+id/setupPanel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:background="#1a1a2e"
+        android:padding="14dp"
+        android:layout_marginBottom="10dp"
+        android:visibility="gone">
+
+        <!-- Getting Started -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Getting Started"
+            android:textSize="18sp"
+            android:textColor="#FFFFFF"
+            android:textStyle="bold"
+            android:layout_marginBottom="10dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="1. Pair a Bluetooth keyboard with this phone\n2. Tap 'Start Writing' above\n3. Enable Accessibility when prompted\n   (lets the keyboard work with screen off)\n4. On your Kindle, open the Experimental Browser\n5. Enter the URL shown in yellow above\n6. Start typing on the BT keyboard!\n\nBookmark the URL on Kindle for quick access.\nThe IP depends on your hotspot settings."
+            android:textSize="13sp"
+            android:textColor="#BBBBBB"
+            android:lineSpacingMultiplier="1.5"
+            android:layout_marginBottom="16dp" />
+
+        <!-- Divider -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="#333355"
+            android:layout_marginBottom="16dp" />
+
+        <!-- GitHub Gist -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Save to GitHub Gist"
+            android:textSize="15sp"
+            android:textColor="#FFFFFF"
+            android:textStyle="bold"
+            android:layout_marginBottom="6dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Saves your writing as a private GitHub Gist.\nCreate a token with the 'gist' scope."
+            android:textSize="12sp"
+            android:textColor="#999999"
+            android:lineSpacingMultiplier="1.3"
+            android:layout_marginBottom="8dp" />
+
+        <EditText
+            android:id="@+id/ghTokenInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="GitHub token (ghp_...)"
+            android:textColor="#FFFFFF"
+            android:textColorHint="#555555"
+            android:background="#0f0f23"
+            android:padding="10dp"
+            android:textSize="13sp"
+            android:singleLine="true"
+            android:inputType="textPassword"
+            android:layout_marginBottom="8dp" />
+
+        <TextView
+            android:id="@+id/githubTokenLink"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Create GitHub Token"
+            android:textSize="14sp"
+            android:textColor="#4a9eff"
+            android:padding="10dp"
+            android:background="#222244"
+            android:layout_marginBottom="8dp" />
+
+        <Button
+            android:id="@+id/saveGistButton"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:text="Save to GitHub Gist"
+            android:textSize="14sp"
+            android:textColor="#FFFFFF"
+            android:backgroundTint="#24292e"
+            android:layout_marginBottom="16dp" />
+
+        <!-- Divider -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="#333355"
+            android:layout_marginBottom="16dp" />
+
+        <!-- Google Docs -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Save to Google Docs"
+            android:textSize="15sp"
+            android:textColor="#FFFFFF"
+            android:textStyle="bold"
+            android:layout_marginBottom="6dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Creates or updates a Google Doc.\nOne-time setup via Google Apps Script."
+            android:textSize="12sp"
+            android:textColor="#999999"
+            android:lineSpacingMultiplier="1.3"
+            android:layout_marginBottom="8dp" />
+
+        <EditText
+            android:id="@+id/googleScriptInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Google Apps Script URL"
+            android:textColor="#FFFFFF"
+            android:textColorHint="#555555"
+            android:background="#0f0f23"
+            android:padding="10dp"
+            android:textSize="13sp"
+            android:singleLine="true"
+            android:inputType="textUri"
+            android:layout_marginBottom="8dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Setup:\n1. Tap 'Open Apps Script' below\n2. New project, delete default code\n3. Tap 'Copy Script', paste it in\n4. Deploy > New deployment > Web app\n5. Execute as: Me, Access: Anyone\n6. Deploy, authorize, copy the URL\n7. Paste the URL above"
+            android:textSize="12sp"
+            android:textColor="#999999"
+            android:lineSpacingMultiplier="1.4"
+            android:layout_marginBottom="8dp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginBottom="8dp">
+
+            <TextView
+                android:id="@+id/googleScriptLink"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:text="Open Apps Script"
+                android:textSize="13sp"
+                android:textColor="#4a9eff"
+                android:padding="10dp"
+                android:background="#222244"
+                android:gravity="center"
+                android:layout_marginEnd="4dp" />
+
+            <TextView
+                android:id="@+id/copyScriptButton"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:text="Copy Script"
+                android:textSize="13sp"
+                android:textColor="#4a9eff"
+                android:padding="10dp"
+                android:background="#222244"
+                android:gravity="center"
+                android:layout_marginStart="4dp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/scriptPreview"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text=""
+            android:textSize="10sp"
+            android:textColor="#666666"
+            android:fontFamily="monospace"
+            android:background="#0a0a1a"
+            android:padding="8dp"
+            android:maxLines="8"
+            android:layout_marginBottom="8dp" />
+
+        <Button
+            android:id="@+id/saveGoogleButton"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:text="Save to Google Docs"
+            android:textSize="14sp"
+            android:textColor="#FFFFFF"
+            android:backgroundTint="#1a73e8"
+            android:layout_marginBottom="16dp" />
+
+        <!-- Close -->
+        <Button
+            android:id="@+id/closeSetupButton"
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:text="Close"
+            android:textSize="13sp"
+            android:textColor="#FFFFFF"
+            android:backgroundTint="#333333" />
+
+    </LinearLayout>
+
+    <!-- Word count + preview -->
+    <TextView
+        android:id="@+id/wordCountText"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="L1 C1 | 0 words | 0 chars"
+        android:textSize="12sp"
+        android:textColor="#666666"
+        android:fontFamily="monospace"
+        android:layout_marginBottom="6dp" />
+
+    <TextView
+        android:id="@+id/previewText"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="200dp"
+        android:text="(empty - start typing)"
+        android:textSize="15sp"
+        android:textColor="#AAAAAA"
+        android:fontFamily="monospace"
+        android:lineSpacingMultiplier="1.4"
+        android:background="#0a0a1a"
+        android:padding="12dp" />
+
+</LinearLayout>
+</ScrollView>
