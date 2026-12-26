@@ -65,84 +65,26 @@ class WriterServer(port: Int) : NanoHTTPD(port) {
     private fun handleConfig(session: IHTTPSession): Response {
         val json = JSONObject(readBody(session))
         if (json.has("title")) WriterState.title = json.getString("title")
-        if (json.has("gist_token") && json.optString("gist_token").isNotEmpty())
-            WriterState.gistToken = json.getString("gist_token")
+        if (json.optString("gist_token").isNotEmpty()) Prefs.gistToken = json.getString("gist_token")
         if (json.has("gist_id")) WriterState.gistId = json.getString("gist_id")
-        if (json.has("google_script_url") && json.optString("google_script_url").isNotEmpty())
-            WriterState.googleScriptUrl = json.getString("google_script_url")
+        if (json.optString("google_script_url").isNotEmpty()) Prefs.googleScriptUrl = json.getString("google_script_url")
+        if (json.has("save_target")) Prefs.saveTarget = json.getString("save_target")
         return serveJson(mapOf("ok" to true))
     }
 
+    /** Optional "target": gist | google | both. Without it the saved destination is used. */
     private fun handleSave(session: IHTTPSession): Response {
         val json = try { JSONObject(readBody(session)) } catch (_: Exception) { JSONObject() }
-        val target = json.optString("target", "gist")
-
-        return when (target) {
-            "google" -> saveToGoogle()
-            else -> saveToGist()
-        }
-    }
-
-    private fun saveToGist(): Response {
-        val token = WriterState.gistToken ?: return serveJson(mapOf("ok" to false, "error" to "No GitHub token"))
-        val snap = WriterState.snapshot()
-        val title = snap["title"] as String
-        val text = snap["text"] as String
-        val gistId = snap["gist_id"] as String?
-
-        val payload = JSONObject().apply {
-            put("description", "Kindle Writer: $title")
-            put("public", false)
-            put("files", JSONObject().put("$title.md", JSONObject().put("content", text.ifEmpty { "(empty)" })))
-        }
-
-        return try {
-            val url = if (gistId != null) "https://api.github.com/gists/$gistId" else "https://api.github.com/gists"
-            val method = if (gistId != null) "PATCH" else "POST"
-            val conn = (URL(url).openConnection() as HttpURLConnection).apply {
-                requestMethod = method
-                setRequestProperty("Authorization", "token $token")
-                setRequestProperty("Content-Type", "application/json")
-                doOutput = true; connectTimeout = 10000; readTimeout = 10000
-            }
-            conn.outputStream.write(payload.toString().toByteArray())
-            val respJson = JSONObject(BufferedReader(InputStreamReader(conn.inputStream)).readText())
-            WriterState.gistId = respJson.getString("id")
-            serveJson(mapOf("ok" to true, "url" to respJson.getString("html_url"), "gist_id" to respJson.getString("id")))
-        } catch (e: Exception) {
-            serveJson(mapOf("ok" to false, "error" to (e.message ?: "Unknown error")))
-        }
-    }
-
-    private fun saveToGoogle(): Response {
-        val scriptUrl = WriterState.googleScriptUrl
-            ?: return serveJson(mapOf("ok" to false, "error" to "No Google Apps Script URL"))
-        val snap = WriterState.snapshot()
-
-        val payload = JSONObject().apply {
-            put("title", snap["title"])
-            put("text", snap["text"])
-        }
-
-        return try {
-            val conn = (URL(scriptUrl).openConnection() as HttpURLConnection).apply {
-                requestMethod = "POST"
-                setRequestProperty("Content-Type", "application/json")
-                doOutput = true; connectTimeout = 15000; readTimeout = 15000
-                instanceFollowRedirects = true
-            }
-            conn.outputStream.write(payload.toString().toByteArray())
-            // Google Apps Script redirects — follow it
-            val code = conn.responseCode
-            if (code in 200..399) {
-                val resp = try { BufferedReader(InputStreamReader(conn.inputStream)).readText() } catch (_: Exception) { "" }
-                serveJson(mapOf("ok" to true, "message" to "Saved to Google Docs", "response" to resp))
-            } else {
-                serveJson(mapOf("ok" to false, "error" to "HTTP $code"))
-            }
-        } catch (e: Exception) {
-            serveJson(mapOf("ok" to false, "error" to (e.message ?: "Unknown error")))
-        }
+        val results = Saver.save(json.optString("target", "").ifEmpty { null })
+        val failed = results.filter { !it.ok }
+        return serveJson(mapOf(
+            "ok" to failed.isEmpty(),
+            "message" to results.joinToString("; ") { it.message },
+            "error" to failed.joinToString("; ") { it.message }.ifEmpty { null },
+            "url" to results.firstOrNull { it.url != null }?.url,
+            "gist_id" to results.firstOrNull { it.gistId != null }?.gistId,
+            "targets" to results.map { it.target }
+        ))
     }
 
     private fun handleLoad(session: IHTTPSession): Response {
@@ -150,8 +92,8 @@ class WriterServer(port: Int) : NanoHTTPD(port) {
         val gistId = json.optString("gist_id", "")
         if (gistId.isEmpty()) return serveJson(mapOf("ok" to false, "error" to "No gist_id"))
 
-        val token = json.optString("gist_token", "").ifEmpty { WriterState.gistToken }
-        if (token != null && token.isNotEmpty()) WriterState.gistToken = token
+        val token = json.optString("gist_token", "").ifEmpty { Prefs.gistToken }
+        if (!token.isNullOrEmpty()) Prefs.gistToken = token
 
         return try {
             val conn = (URL("https://api.github.com/gists/$gistId").openConnection() as HttpURLConnection).apply {
@@ -166,6 +108,7 @@ class WriterServer(port: Int) : NanoHTTPD(port) {
             val fname = files.getJSONObject(firstFile).getString("filename")
             WriterState.title = if (fname.contains(".")) fname.substringBeforeLast(".") else fname
             WriterState.gistId = gistId
+            Prefs.setGistIdFor(WriterState.title, gistId)
             WriterState.setText(content)
             serveJson(mapOf("ok" to true))
         } catch (e: Exception) {
@@ -174,6 +117,7 @@ class WriterServer(port: Int) : NanoHTTPD(port) {
     }
 
     private fun handleNew(): Response {
+        Prefs.setGistIdFor(WriterState.title, null)
         WriterState.clear()
         return serveJson(mapOf("ok" to true))
     }

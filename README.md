@@ -45,7 +45,7 @@ BT Keyboard  ->  Android Phone (Chrome /keyboard)  ->  Python Server (port 3333)
 | `/api/keystroke`     | POST   | Process a single keystroke                 |
 | `/api/batch`         | POST   | Insert a batch of text at cursor           |
 | `/api/config`        | POST   | Set title, GitHub token, gist ID           |
-| `/api/save`          | POST   | Save document to GitHub Gist               |
+| `/api/save`          | POST   | Save document (Gist; see Saving below)     |
 | `/api/load`          | POST   | Load document from a GitHub Gist           |
 | `/api/new`           | POST   | Reset to empty document                    |
 
@@ -54,7 +54,7 @@ BT Keyboard  ->  Android Phone (Chrome /keyboard)  ->  Python Server (port 3333)
 - `Ctrl+A` — Move cursor to start of line
 - `Ctrl+E` — Move cursor to end of line
 - `Ctrl+K` — Kill (delete) to end of line
-- `Ctrl+S` — Save to Gist
+- `Ctrl+S` — Save (Gist, or the chosen destination in the Android app)
 - Arrow keys, Home, End — Navigation
 - `Ctrl+Arrow` — Word-level navigation
 
@@ -69,6 +69,13 @@ See `setup_termux.sh` for full setup.
 
 ### Option B: Native Android App (`KindleWriter/`)
 A Kotlin Android app that runs the same HTTP server as a foreground service with a wake lock. Uses NanoHTTPD instead of Python's `http.server`.
+
+#### Saving (Android app)
+- The GitHub token and Google Apps Script URL entered in Settings are remembered across restarts (stored in app-private preferences, excluded from Android backup). Clearing a field removes it.
+- With only one of them set, Save and `Ctrl+S` go there.
+- With both set, a **Save to** selector appears under the Save button: GitHub, Google Docs, or Both. The choice is remembered and also applies to `Ctrl+S` with the screen locked.
+- The gist used for each document title is remembered, so saving after a restart updates the same gist. **New** starts a fresh gist.
+- `/api/save` accepts an optional `"target"` of `gist`, `google` or `both`; without it the chosen destination is used. `/api/config` also accepts `google_script_url` and `save_target`.
 
 ### Option C: Run on Mac/PC
 ```bash

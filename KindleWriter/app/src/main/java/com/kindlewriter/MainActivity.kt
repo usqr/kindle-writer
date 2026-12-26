@@ -9,6 +9,8 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
@@ -16,16 +18,12 @@ import android.view.accessibility.AccessibilityManager
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.RadioGroup
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import java.io.BufferedReader
-import java.io.InputStreamReader
-import java.net.HttpURLConnection
 import java.net.Inet4Address
 import java.net.NetworkInterface
-import java.net.URL
-import org.json.JSONObject
 
 class MainActivity : AppCompatActivity() {
 
@@ -38,6 +36,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var ghTokenInput: EditText
     private lateinit var googleScriptInput: EditText
     private lateinit var startButton: Button
+    private lateinit var saveTargetRow: LinearLayout
+    private lateinit var saveTargetGroup: RadioGroup
     private var serverRunning = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -58,13 +58,37 @@ class MainActivity : AppCompatActivity() {
 
         startButton.setOnClickListener { toggleServer() }
         findViewById<Button>(R.id.clearButton).setOnClickListener {
+            // A new document starts a new gist, even if it reuses the title
+            Prefs.setGistIdFor(WriterState.title, null)
             WriterState.clear()
             titleInput.setText("untitled")
             updatePreview()
         }
         findViewById<Button>(R.id.saveButton).setOnClickListener { quickSave() }
-        findViewById<Button>(R.id.saveGistButton).setOnClickListener { saveToGist() }
-        findViewById<Button>(R.id.saveGoogleButton).setOnClickListener { saveToGoogle() }
+        findViewById<Button>(R.id.saveGistButton).setOnClickListener { save(Prefs.TARGET_GIST) }
+        findViewById<Button>(R.id.saveGoogleButton).setOnClickListener { save(Prefs.TARGET_GOOGLE) }
+
+        // Saved settings: prefill, then persist every edit (clearing a field removes it)
+        saveTargetRow = findViewById(R.id.saveTargetRow)
+        saveTargetGroup = findViewById(R.id.saveTargetGroup)
+        ghTokenInput.setText(Prefs.gistToken ?: "")
+        googleScriptInput.setText(Prefs.googleScriptUrl ?: "")
+        ghTokenInput.addTextChangedListener(onEdit { Prefs.gistToken = it })
+        googleScriptInput.addTextChangedListener(onEdit { Prefs.googleScriptUrl = it })
+        saveTargetGroup.check(when (Prefs.saveTarget) {
+            Prefs.TARGET_GOOGLE -> R.id.saveTargetGoogle
+            Prefs.TARGET_BOTH -> R.id.saveTargetBoth
+            else -> R.id.saveTargetGist
+        })
+        saveTargetGroup.setOnCheckedChangeListener { _, id ->
+            Prefs.saveTarget = when (id) {
+                R.id.saveTargetGoogle -> Prefs.TARGET_GOOGLE
+                R.id.saveTargetBoth -> Prefs.TARGET_BOTH
+                else -> Prefs.TARGET_GIST
+            }
+        }
+        updateSaveTargetRow()
+        Saver.onStatus = { msg -> runOnUiThread { saveStatusText.text = msg } }
 
         // Settings panel
         val setupPanel = findViewById<LinearLayout>(R.id.setupPanel)
@@ -145,102 +169,31 @@ class MainActivity : AppCompatActivity() {
         return true
     }
 
-    private fun applySettings() {
-        val ghToken = ghTokenInput.text.toString().trim()
-        val scriptUrl = googleScriptInput.text.toString().trim()
-        if (ghToken.isNotEmpty()) WriterState.gistToken = ghToken
-        if (scriptUrl.isNotEmpty()) WriterState.googleScriptUrl = scriptUrl
+    private fun onEdit(apply: (String) -> Unit) = object : TextWatcher {
+        override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+        override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+        override fun afterTextChanged(s: Editable?) {
+            apply(s?.toString() ?: "")
+            updateSaveTargetRow()
+        }
+    }
+
+    /** The destination chooser only makes sense when both destinations are set up. */
+    private fun updateSaveTargetRow() {
+        saveTargetRow.visibility = if (Prefs.hasGist && Prefs.hasGoogle) View.VISIBLE else View.GONE
     }
 
     private fun quickSave() {
-        applySettings()
-        when {
-            !WriterState.gistToken.isNullOrEmpty() -> saveToGist()
-            !WriterState.googleScriptUrl.isNullOrEmpty() -> saveToGoogle()
-            else -> {
-                saveStatusText.text = "Set up GitHub or Google Docs in Settings first"
-                findViewById<LinearLayout>(R.id.setupPanel).visibility = View.VISIBLE
-            }
+        if (Saver.resolveTargets().isEmpty()) {
+            findViewById<LinearLayout>(R.id.setupPanel).visibility = View.VISIBLE
         }
+        save(null)
     }
 
-    private fun saveToGist() {
-        applySettings()
-        val token = WriterState.gistToken
-        if (token.isNullOrEmpty()) {
-            saveStatusText.text = "Enter GitHub token in Settings"
-            return
-        }
+    /** [target] null = the chosen destination; otherwise an explicit one. */
+    private fun save(target: String?) {
         WriterState.title = titleInput.text.toString().ifEmpty { "untitled" }
-        saveStatusText.text = "Saving to GitHub Gist..."
-
-        Thread {
-            try {
-                val snap = WriterState.snapshot()
-                val title = snap["title"] as String
-                val text = snap["text"] as String
-                val gistId = snap["gist_id"] as String?
-
-                val payload = JSONObject().apply {
-                    put("description", "Kindle Writer: $title")
-                    put("public", false)
-                    put("files", JSONObject().put("$title.md", JSONObject().put("content", text.ifEmpty { "(empty)" })))
-                }
-
-                val url = if (gistId != null) "https://api.github.com/gists/$gistId" else "https://api.github.com/gists"
-                val method = if (gistId != null) "PATCH" else "POST"
-                val conn = (URL(url).openConnection() as HttpURLConnection).apply {
-                    requestMethod = method
-                    setRequestProperty("Authorization", "token $token")
-                    setRequestProperty("Content-Type", "application/json")
-                    doOutput = true; connectTimeout = 10000; readTimeout = 10000
-                }
-                conn.outputStream.write(payload.toString().toByteArray())
-                val resp = JSONObject(BufferedReader(InputStreamReader(conn.inputStream)).readText())
-                WriterState.gistId = resp.getString("id")
-                val gistUrl = resp.getString("html_url")
-
-                runOnUiThread { saveStatusText.text = "Saved! $gistUrl" }
-            } catch (e: Exception) {
-                runOnUiThread { saveStatusText.text = "Save failed: ${e.message}" }
-            }
-        }.start()
-    }
-
-    private fun saveToGoogle() {
-        applySettings()
-        val scriptUrl = WriterState.googleScriptUrl
-        if (scriptUrl.isNullOrEmpty()) {
-            saveStatusText.text = "Enter Google Apps Script URL in Settings"
-            return
-        }
-        WriterState.title = titleInput.text.toString().ifEmpty { "untitled" }
-        saveStatusText.text = "Saving to Google Docs..."
-
-        Thread {
-            try {
-                val snap = WriterState.snapshot()
-                val payload = JSONObject().apply {
-                    put("title", snap["title"])
-                    put("text", snap["text"])
-                }
-                val conn = (URL(scriptUrl).openConnection() as HttpURLConnection).apply {
-                    requestMethod = "POST"
-                    setRequestProperty("Content-Type", "application/json")
-                    doOutput = true; connectTimeout = 15000; readTimeout = 15000
-                    instanceFollowRedirects = true
-                }
-                conn.outputStream.write(payload.toString().toByteArray())
-                val code = conn.responseCode
-                if (code in 200..399) {
-                    runOnUiThread { saveStatusText.text = "Saved to Google Docs!" }
-                } else {
-                    runOnUiThread { saveStatusText.text = "Failed: HTTP $code" }
-                }
-            } catch (e: Exception) {
-                runOnUiThread { saveStatusText.text = "Save failed: ${e.message}" }
-            }
-        }.start()
+        Saver.saveAsync(target)
     }
 
     private fun toggleServer() {
@@ -258,7 +211,6 @@ class MainActivity : AppCompatActivity() {
                 return
             }
 
-            applySettings()
             WriterState.title = titleInput.text.toString().ifEmpty { "untitled" }
             WriterState.isActive = true
 
@@ -328,6 +280,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         WriterState.onTextChanged = null
+        Saver.onStatus = null
         super.onDestroy()
     }
 

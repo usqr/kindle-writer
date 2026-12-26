@@ -27,10 +27,7 @@ class KeyCaptureService : AccessibilityService() {
 
         // Ctrl+S = save (works with screen locked)
         if (event.isCtrlPressed && kc == KeyEvent.KEYCODE_S) {
-            Thread {
-                if (!WriterState.gistToken.isNullOrEmpty()) triggerGistSave()
-                else if (!WriterState.googleScriptUrl.isNullOrEmpty()) triggerGoogleSave()
-            }.start()
+            Saver.saveAsync()
             return true
         }
 
@@ -58,52 +55,6 @@ class KeyCaptureService : AccessibilityService() {
 
         WriterState.processKey(key, event.isCtrlPressed)
         return true
-    }
-
-    private fun triggerGistSave() {
-        try {
-            val token = WriterState.gistToken ?: return
-            val snap = WriterState.snapshot()
-            val title = snap["title"] as String
-            val text = snap["text"] as String
-            val gistId = snap["gist_id"] as String?
-
-            val payload = org.json.JSONObject().apply {
-                put("description", "Kindle Writer: $title")
-                put("public", false)
-                put("files", org.json.JSONObject().put("$title.md", org.json.JSONObject().put("content", text.ifEmpty { "(empty)" })))
-            }
-            val url = if (gistId != null) "https://api.github.com/gists/$gistId" else "https://api.github.com/gists"
-            val method = if (gistId != null) "PATCH" else "POST"
-            val conn = (java.net.URL(url).openConnection() as java.net.HttpURLConnection).apply {
-                requestMethod = method
-                setRequestProperty("Authorization", "token $token")
-                setRequestProperty("Content-Type", "application/json")
-                doOutput = true; connectTimeout = 10000; readTimeout = 10000
-            }
-            conn.outputStream.write(payload.toString().toByteArray())
-            val resp = org.json.JSONObject(java.io.BufferedReader(java.io.InputStreamReader(conn.inputStream)).readText())
-            WriterState.gistId = resp.getString("id")
-        } catch (_: Exception) {}
-    }
-
-    private fun triggerGoogleSave() {
-        try {
-            val scriptUrl = WriterState.googleScriptUrl ?: return
-            val snap = WriterState.snapshot()
-            val payload = org.json.JSONObject().apply {
-                put("title", snap["title"])
-                put("text", snap["text"])
-            }
-            val conn = (java.net.URL(scriptUrl).openConnection() as java.net.HttpURLConnection).apply {
-                requestMethod = "POST"
-                setRequestProperty("Content-Type", "application/json")
-                doOutput = true; connectTimeout = 15000; readTimeout = 15000
-                instanceFollowRedirects = true
-            }
-            conn.outputStream.write(payload.toString().toByteArray())
-            conn.responseCode // trigger the request
-        } catch (_: Exception) {}
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {}

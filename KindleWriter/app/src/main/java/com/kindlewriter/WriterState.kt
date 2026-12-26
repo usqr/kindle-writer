@@ -15,8 +15,6 @@ object WriterState {
         private set
     var title: String = "untitled"
     var gistId: String? = null
-    var gistToken: String? = null
-    var googleScriptUrl: String? = null
     @Volatile var isActive: Boolean = false
 
     var onTextChanged: (() -> Unit)? = null
